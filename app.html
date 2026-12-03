@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Quyen Bear Poster</title>
+<style>
+  :root { --bg:#f6f6f7; --card:#fff; --ink:#161616; --mute:#6b6b6b; --line:#e4e4e7; --accent:#fe2c55; --ok:#0a7d32; --err:#b00020; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { background:#111; color:#fff; padding:14px 24px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .env { font-size:12px; background:#333; padding:2px 8px; border-radius:10px; }
+  header nav { margin-left:auto; font-size:13px; }
+  header nav a { color:#ccc; margin-left:14px; text-decoration:none; }
+  main { max-width:980px; margin:24px auto; padding:0 20px; display:grid; gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns: 300px 1fr; gap:20px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { font-weight:600; font-size:14px; display:block; margin:14px 0 6px; }
+  .hint { color:var(--mute); font-size:13px; }
+  select, textarea, input[type=date] { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  textarea { min-height:110px; resize:vertical; }
+  .check { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; font-weight:400; }
+  .check input:disabled + span { color:#aaa; }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; background:#111; color:#fff; }
+  button.primary { background:var(--accent); }
+  button.ghost { background:#fff; color:#111; border:1px solid var(--line); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  video { width:100%; max-height:520px; background:#000; border-radius:10px; }
+  .avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; background:#ddd; }
+  .msg { padding:10px 12px; border-radius:8px; font-size:14px; margin-top:12px; white-space:pre-wrap; }
+  .msg.ok { background:#e8f6ec; color:var(--ok); }
+  .msg.err { background:#fdecef; color:var(--err); }
+  .msg.info { background:#eef2ff; color:#2a3a8c; }
+  .switch { display:flex; align-items:center; justify-content:space-between; margin-top:14px; }
+  .sub { margin-left:6px; padding-left:12px; border-left:2px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .hidden { display:none !important; }
+  a { color:#0b57d0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quyen Bear Poster</h1>
+  <span class="env" id="env">—</span>
+  <nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
+</header>
+
+<main>
+  <div class="card hidden" id="offline">
+    <h2>Local service is not running</h2>
+    <p class="hint">Quyen Bear Poster runs on your own computer so your TikTok credentials never leave it. Start it in Terminal:</p>
+    <pre>cd ~/"Quyen Bear/_tools/tiktok-poster" && python3 poster.py serve</pre>
+    <p class="hint">If Chrome asks to allow access to devices on your local network, choose Allow.</p>
+    <button class="ghost" onclick="refresh()">Try again</button>
+  </div>
+
+  <!-- 1. Account -->
+  <div class="card" id="accountCard">
+    <h2>1. TikTok account</h2>
+    <div class="row" id="accountRow">
+      <img class="avatar hidden" id="avatar" alt="">
+      <div>
+        <div id="accountName">Not connected</div>
+        <div class="hint" id="accountHint">Connect your TikTok account to post videos to it.</div>
+      </div>
+      <div style="margin-left:auto" class="row">
+        <button class="primary" id="connectBtn" onclick="connect()">Connect TikTok</button>
+      </div>
+    </div>
+    <div id="pasteBox" class="hidden">
+      <label for="cbUrl">Waiting for TikTok…</label>
+      <p class="hint">After you authorize, this page connects automatically. If it does not, click “Copy” on the confirmation page and paste the link here.</p>
+      <div class="row"><input id="cbUrl" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:8px" placeholder="https://policy.wellnex.asia/callback.html?code=…">
+      <button onclick="finishLogin(document.getElementById('cbUrl').value)">Confirm</button></div>
+    </div>
+    <div id="accountMsg"></div>
+  </div>
+
+  <!-- 2. Compose -->
+  <div class="card" id="composeCard">
+    <h2>2. Create post</h2>
+    <div class="grid">
+      <div>
+        <label for="videoSel">Video</label>
+        <select id="videoSel" onchange="pickVideo()"><option value="">Choose a video…</option></select>
+        <div style="margin-top:12px"><video id="preview" controls playsinline class="hidden"></video></div>
+        <div class="hint" id="durHint"></div>
+      </div>
+      <div>
+        <div class="hint" id="postingAs"></div>
+
+        <label for="caption">Caption</label>
+        <textarea id="caption" maxlength="2200" placeholder="Write a caption with #hashtags…" oninput="capCount()"></textarea>
+        <div class="hint"><span id="capN">0</span> / 2200</div>
+
+        <label for="privacy">Who can view this video</label>
+        <select id="privacy" onchange="validate()"><option value="" selected disabled>Select privacy…</option></select>
+
+        <label>Allow users to</label>
+        <label class="check"><input type="checkbox" id="allowComment"><span>Comment</span></label>
+        <label class="check"><input type="checkbox" id="allowDuet"><span>Duet</span></label>
+        <label class="check"><input type="checkbox" id="allowStitch"><span>Stitch</span></label>
+
+        <div class="switch">
+          <div><b>Disclose video content</b><div class="hint">Turn on to disclose that this video promotes goods or services in exchange for something of value.</div></div>
+          <input type="checkbox" id="commercial" onchange="commercialChanged()">
+        </div>
+        <div id="commercialBox" class="sub hidden">
+          <label class="check"><input type="checkbox" id="brandOrganic" onchange="validate()"><span><b>Your brand</b> — you are promoting yourself or your own business. Your video will be labeled “Promotional content”.</span></label>
+          <label class="check"><input type="checkbox" id="brandContent" onchange="validate()"><span><b>Branded content</b> — you are promoting another brand or a third party. Your video will be labeled “Paid partnership”.</span></label>
+        </div>
+
+        <label>When</label>
+        <div class="row">
+          <label class="check" style="margin:0"><input type="radio" name="when" value="now" checked onchange="whenChanged()"><span>Post now</span></label>
+          <label class="check" style="margin:0"><input type="radio" name="when" value="later" onchange="whenChanged()"><span>Schedule</span></label>
+        </div>
+        <div class="row hidden" id="schedBox" style="margin-top:8px">
+          <input type="date" id="schedDate" style="width:auto">
+          <select id="schedSlot" style="width:auto"><option>12:00</option><option>20:00</option></select>
+        </div>
+
+        <p class="hint" id="declaration" style="margin-top:16px"></p>
+        <button class="primary" id="postBtn" onclick="submitPost()" disabled>Post</button>
+        <div id="postMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Queue -->
+  <div class="card">
+    <div class="row"><h2 style="margin:0">3. Scheduled posts</h2><button class="ghost" style="margin-left:auto" onclick="loadQueue()">Refresh</button></div>
+    <table id="queueTbl"><tbody><tr><td class="hint">No scheduled posts.</td></tr></tbody></table>
+  </div>
+</main>
+
+<script>
+const API = location.hostname === 'policy.wellnex.asia' ? 'http://127.0.0.1:8765' : '';
+const LABELS = { PUBLIC_TO_EVERYONE: 'Everyone', MUTUAL_FOLLOW_FRIENDS: 'Friends', FOLLOWER_OF_CREATOR: 'Followers', SELF_ONLY: 'Only me' };
+let creator = null, duration = null;
+const $ = id => document.getElementById(id);
+
+function msg(el, text, kind) { $(el).innerHTML = text ? `<div class="msg ${kind}"></div>` : ''; if (text) $(el).firstChild.textContent = text; }
+async function api(path, body) {
+  const r = await fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  return r.json();
+}
+
+async function refresh() {
+  let s;
+  try { s = await api('/api/status'); } catch (e) { $('offline').classList.remove('hidden'); return; }
+  $('offline').classList.add('hidden');
+  $('env').textContent = s.environment === 'production' ? 'Production' : 'Sandbox';
+  if (s.connected) {
+    const u = s.user || {};
+    creator = s.creator || {};
+    $('accountName').textContent = u.display_name || creator.creator_nickname || 'Connected';
+    $('accountHint').textContent = creator.creator_username ? '@' + creator.creator_username : 'Connected';
+    const av = u.avatar_url || creator.creator_avatar_url;
+    if (av) { $('avatar').src = av; $('avatar').classList.remove('hidden'); }
+    $('connectBtn').textContent = 'Reconnect';
+    $('postingAs').textContent = 'Posting to: ' + (creator.creator_nickname || u.display_name || '');
+    fillCreatorOptions();
+    if (s.creator_error && s.creator_error.code && s.creator_error.code !== 'ok') {
+      msg('accountMsg', 'TikTok: ' + (s.creator_error.message || s.creator_error.code), 'err');
+    }
+  } else {
+    creator = null;
+    $('accountName').textContent = 'Not connected';
+    $('avatar').classList.add('hidden');
+    $('postingAs').textContent = '';
+  }
+  loadVideos(); loadQueue(); validate();
+}
+
+function fillCreatorOptions() {
+  const sel = $('privacy'); const keep = sel.value;
+  sel.innerHTML = '<option value="" disabled>Select privacy…</option>';
+  (creator.privacy_level_options || []).forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = LABELS[o] || o; sel.appendChild(op); });
+  sel.value = keep || '';
+  [['allowComment','comment_disabled'],['allowDuet','duet_disabled'],['allowStitch','stitch_disabled']].forEach(([id,k]) => {
+    $(id).disabled = !!creator[k]; if (creator[k]) $(id).checked = false;
+  });
+}
+
+async function connect() {
+  const w = window.open('about:blank', 'tiktok_auth', 'width=520,height=720');
+  const r = await api('/api/login_url');
+  localStorage.removeItem('qb_callback');
+  w.location = r.url;
+  $('pasteBox').classList.remove('hidden');
+  msg('accountMsg', '', '');
+}
+
+window.addEventListener('storage', e => { if (e.key === 'qb_callback' && e.newValue) finishLogin(e.newValue); });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qb_callback) finishLogin(e.data.qb_callback); });
+
+async function finishLogin(url) {
+  if (!url) return;
+  localStorage.removeItem('qb_callback');
+  const r = await api('/api/login', { callback_url: url });
+  msg('accountMsg', r.ok ? 'TikTok account connected.' : r.message, r.ok ? 'ok' : 'err');
+  if (r.ok) { $('pasteBox').classList.add('hidden'); $('cbUrl').value = ''; refresh(); }
+}
+
+async function loadVideos() {
+  const r = await api('/api/videos'); const sel = $('videoSel'); const keep = sel.value;
+  sel.innerHTML = '<option value="">Choose a video…</option>';
+  (r.videos || []).forEach(v => { const o = document.createElement('option'); o.value = v.path; o.textContent = `${v.name} (${v.mb} MB)`; sel.appendChild(o); });
+  sel.value = keep;
+}
+
+function pickVideo() {
+  const p = $('videoSel').value; const v = $('preview'); duration = null; $('durHint').textContent = '';
+  if (!p) { v.classList.add('hidden'); v.removeAttribute('src'); validate(); return; }
+  v.src = API + '/video?p=' + encodeURIComponent(p); v.classList.remove('hidden');
+  v.onloadedmetadata = () => {
+    duration = Math.round(v.duration);
+    const max = creator && creator.max_video_post_duration_sec;
+    $('durHint').textContent = `Duration: ${duration}s` + (max ? ` (max ${max}s)` : '');
+    validate();
+  };
+}
+
+function capCount() { $('capN').textContent = $('caption').value.length; }
+function whenChanged() { const later = document.querySelector('input[name=when]:checked').value === 'later'; $('schedBox').classList.toggle('hidden', !later); $('postBtn').textContent = later ? 'Schedule' : 'Post'; validate(); }
+function commercialChanged() { const on = $('commercial').checked; $('commercialBox').classList.toggle('hidden', !on); if (!on) { $('brandOrganic').checked = false; $('brandContent').checked = false; } validate(); }
+
+function validate() {
+  const organic = $('brandOrganic').checked, branded = $('brandContent').checked;
+  // Branded content cannot be private
+  [...$('privacy').options].forEach(o => { if (o.value === 'SELF_ONLY') { o.disabled = branded; o.title = branded ? 'Branded content visibility cannot be set to private.' : ''; } });
+  if (branded && $('privacy').value === 'SELF_ONLY') $('privacy').value = '';
+  const music = '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>';
+  const bc = '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Branded Content Policy</a>';
+  $('declaration').innerHTML = 'By posting, you agree to TikTok’s ' + (branded ? bc + ' and ' : '') + music + '.';
+  const max = creator && creator.max_video_post_duration_sec;
+  const later = document.querySelector('input[name=when]:checked').value === 'later';
+  let why = '';
+  if (!creator) why = 'Connect a TikTok account first.';
+  else if (!$('videoSel').value) why = 'Choose a video.';
+  else if (max && duration && duration > max) why = `This video is longer than ${max}s allowed for this account.`;
+  else if (!$('privacy').value) why = 'Choose who can view this video.';
+  else if ($('commercial').checked && !organic && !branded) why = 'You need to indicate if your content promotes yourself, a third party, or both.';
+  else if (later && !$('schedDate').value) why = 'Choose a date.';
+  $('postBtn').disabled = !!why;
+  $('postBtn').title = why;
+  return !why;
+}
+
+async function submitPost() {
+  if (!validate()) return;
+  const later = document.querySelector('input[name=when]:checked').value === 'later';
+  const body = {
+    path: $('videoSel').value,
+    caption: $('caption').value,
+    opts: {
+      privacy_level: $('privacy').value,
+      disable_comment: !$('allowComment').checked,
+      disable_duet: !$('allowDuet').checked,
+      disable_stitch: !$('allowStitch').checked,
+      commercial: $('commercial').checked,
+      brand_organic_toggle: $('brandOrganic').checked,
+      brand_content_toggle: $('brandContent').checked,
+    },
+    when: later ? { date: $('schedDate').value, slot: $('schedSlot').value } : 'now',
+  };
+  $('postBtn').disabled = true;
+  const r = await api('/api/post', body);
+  if (!r.ok) { msg('postMsg', r.message, 'err'); validate(); return; }
+  if (later) { msg('postMsg', r.message, 'ok'); loadQueue(); validate(); return; }
+  msg('postMsg', 'Uploading to TikTok…', 'info');
+  const poll = async () => {
+    const j = await api('/api/job?id=' + r.job);
+    if (!j.done) { setTimeout(poll, 3000); return; }
+    const log = (j.log || []).map(l => l.replace(/^\[[^\]]+\]\s*/, '')).join('\n');
+    msg('postMsg', j.ok ? 'Posted. It may take a few minutes for the video to appear on your profile.\n\n' + log : 'Posting failed.\n\n' + log, j.ok ? 'ok' : 'err');
+    validate();
+  };
+  setTimeout(poll, 3000);
+}
+
+async function loadQueue() {
+  const r = await api('/api/queue'); const tb = $('queueTbl').querySelector('tbody'); tb.innerHTML = '';
+  const q = r.queue || [];
+  if (!q.length) { tb.innerHTML = '<tr><td class="hint">No scheduled posts.</td></tr>'; return; }
+  q.forEach(it => {
+    const tr = document.createElement('tr');
+    [it.date + ' ' + it.slot, it.file, it.caption, LABELS[it.opts.privacy_level] || it.opts.privacy_level || 'default'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+$('schedDate').addEventListener('change', validate);
+$('schedDate').min = new Date().toISOString().slice(0, 10);
+refresh();
+</script>
+</body>
+</html>
