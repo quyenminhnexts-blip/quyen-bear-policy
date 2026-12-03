@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Kết nối TikTok – Quyen Bear Poster</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #222; }
+  code { display: block; word-break: break-all; background: #f3f3f3; padding: 12px; border-radius: 6px; }
+  button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
+  .err { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Kết nối TikTok</h1>
+<div id="out"></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const out = document.getElementById('out');
+  const code = p.get('code');
+  const err = p.get('error');
+  if (code) {
+    const msg = document.createElement('p');
+    msg.textContent = 'Đã nhận mã cấp quyền. Quay lại công cụ đăng bài để hoàn tất kết nối.';
+    const c = document.createElement('code');
+    c.id = 'code';
+    c.textContent = location.href;
+    const b = document.createElement('button');
+    b.textContent = 'Sao chép';
+    b.onclick = () => navigator.clipboard.writeText(location.href).then(() => b.textContent = 'Đã sao chép');
+    out.append(msg, c, b);
+  } else if (err) {
+    const e = document.createElement('p');
+    e.className = 'err';
+    e.textContent = 'TikTok trả về lỗi: ' + err + ' ' + (p.get('error_description') || '');
+    out.append(e);
+  } else {
+    out.textContent = 'Trang này nhận kết quả đăng nhập TikTok cho Quyen Bear Poster.';
+  }
+</script>
+<p><a href="/">Quyen Bear Poster</a> · <a href="/privacy.html">Chính sách bảo mật</a> · <a href="/terms.html">Điều khoản sử dụng</a></p>
+</body>
+</html>
